@@ -21,18 +21,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pics img{height:240px;max-width:100%;object-fit:cover;border:6px solid #fff;border-radius:3px}
 #mute{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;background:var(--paper);display:none;padding:8px 14px}
 </style></head><body>
-<section id="gate"><h1>I got you flowers.<br>Well, sort of.</h1><p>Turn your sound up.</p><button id="open">Start the engine</button></section>
+<section id="gate"><h1>I got you flowers.<br>Well, sort of.</h1><button id="open">Start the engine</button></section>
 <main id="main">
-<section><h1>A bouquet for my man</h1><svg id="bq" viewBox="0 0 400 480" role="img" aria-label="A bouquet made of black sport sedans"></svg><button id="go">Take them for a drive</button></section>
+<section><h1>A Bouquet for My Love</h1><svg id="bq" viewBox="0 0 400 480" role="img" aria-label="A bouquet made of black sport sedans"></svg><button id="go">Take them for a drive</button></section>
 <section><div class="note">
 <p><b>Hey Taj,</b></p>
 <p>Nobody really buys men flowers, so I built you some with horsepower.</p>
-<p>You deserve every good thing that’s coming to you. I see how hard you try, even on the days you don’t say a word about it, and I’m so proud of you.</p>
-<p>You’re my peace. I feel safe with you, I like who I am with you, and I’d choose you again without thinking twice.</p>
-<p>You don’t have to be strong all the time with me. Come as you are.</p>
-<p>I love you, and I miss you so much. Hurry up and come see me.</p>
-<p>Yours, always (passenger seat reserved)</p></div>
-<div class="pics"><img src="photo1.jpg" alt="Black Lexus sedan under a canopy at night"><img src="photo2.jpg" alt="Lowered black Lexus sedan with bronze wheels"></div><small>Lowered IS photo: ZUUMY</small></section>
+<p>What we felt together was something rare. That spark between us wasn’t just excitement—it was how genuinely safe it felt to love each other and just be real.</p>
+<p>I’m not waiting around to rush you, I’m just here for you. If you ever asked again, I’d say yes to being your girlfriend a thousand times over, and then some.</p>
+<p>More than anything, I just want you to feel loved and to know I’m still here—because you are worth every single bit of my love.</p>
+<p>Always in your corner (passenger seat reserved)</p></div>
+<div class="pics"><img src="photo1.jpg" alt="Black Lexus sedan under a canopy at night"><img src="photo2.jpg" alt="Lowered black Lexus sedan with bronze wheels"></div><small>Taj & Tia</small></section>
 </main>
 <img class="drive" alt=""><img class="drive" alt="">
 <button id="mute">Music off</button>
@@ -49,14 +48,21 @@ cars.forEach((c,i)=>c.src=CAR[i][0]);
 let ac,out,on=true,step=0,next=0;
 const hz=n=>440*2**((n-69)/12);
 function tone(n,t,d,v,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=hz(n);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+function rev(){if(!ac)return;const t=ac.currentTime,f=ac.createBiquadFilter(),g=ac.createGain(),d=ac.createWaveShaper(),lfo=ac.createOscillator(),depth=ac.createGain(),am=ac.createGain();
+d.curve=Float32Array.from({length:256},(_,i)=>Math.tanh((i/128-1)*4));f.type='lowpass';
+const path=(p,k)=>{p.setValueAtTime(45*k,t);p.exponentialRampToValueAtTime(150*k,t+.5);p.exponentialRampToValueAtTime(70*k,t+.85);p.exponentialRampToValueAtTime(210*k,t+1.6);p.exponentialRampToValueAtTime(40*k,t+2.6)};
+path(f.frequency,8);path(lfo.frequency,.5);depth.gain.value=.4;lfo.connect(depth).connect(am.gain);
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.1);g.gain.setValueAtTime(.3,t+1.7);g.gain.linearRampToValueAtTime(0,t+2.7);
+[.5,1,1.01].forEach(k=>{const o=ac.createOscillator();o.type='sawtooth';path(o.frequency,k);o.connect(d);o.start(t);o.stop(t+2.8)});
+d.connect(f).connect(am).connect(g).connect(out);lfo.start(t);lfo.stop(t+2.8)}
 function song(){try{ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);next=ac.currentTime+.1;
 const ch=[[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,53,59]];
 setInterval(()=>{while(next<ac.currentTime+.3){const c=ch[Math.floor(step/8)%4],k=step%8;if(!k){c.forEach(n=>tone(n,next,3,.05,'sine'));tone(c[0]-12,next,1.8,.12,'sine')}tone(c[[0,1,2,3,2,3,1,2][k]]+12,next,.8,.06,'triangle');next+=.38;step++}},90)}catch(e){}}
-$('#open').onclick=()=>{$('#gate').style.display='none';$('#main').style.display='block';$('#mute').style.display='block';song();setTimeout(()=>$('#bq').classList.add('go'),80)};
+$('#open').onclick=()=>{$('#gate').style.display='none';$('#main').style.display='block';$('#mute').style.display='block';song();rev();setTimeout(()=>$('#bq').classList.add('go'),80)};
 $('#mute').onclick=e=>{on=!on;if(out)out.gain.value=on?1:0;e.target.textContent=on?'Music off':'Music on'};
 let run=false;
 $('#go').onclick=e=>{if(run){run=false;cars.forEach(c=>c.style.display='none');e.target.textContent='Take them for a drive';return}
-run=true;e.target.textContent='Park the cars';cars.forEach(c=>c.style.display='block');const t0=performance.now();
+run=true;rev();e.target.textContent='Park the cars';cars.forEach(c=>c.style.display='block');const t0=performance.now();
 (function f(t){if(!run)return;cars.forEach((c,i)=>{const a=(t-t0)/1100-i*1.1,W=innerWidth,H=innerHeight,w=Math.min(190,W*.42);c.style.width=w+'px';
 const x=(W-w)/2*(1+Math.cos(a)),y=(H-w*.66-20)/2*(1+Math.sin(a))+4;c.style.transform=`translate(${x}px,${y}px) rotate(${Math.cos(a)*-4}deg)`});requestAnimationFrame(f)})(t0)};
 </script></body></html>
