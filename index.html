@@ -21,6 +21,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pics img{height:240px;max-width:100%;object-fit:cover;border:6px solid #fff;border-radius:3px}
 #mute{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;background:var(--paper);display:none;padding:8px 14px}
 </style></head><body>
+<audio id="tune" src="song.mp3" preload="auto" loop></audio>
 <section id="gate"><h1>I got you flowers.<br>Well, sort of.</h1><button id="open">Start the engine</button></section>
 <main id="main">
 <section><h1>A Bouquet for My Love</h1><svg id="bq" viewBox="0 0 400 480" role="img" aria-label="A bouquet made of black sport sedans"></svg><button id="go">Take them for a drive</button></section>
@@ -34,7 +35,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="pics"><img src="photo1.jpg" alt="Black Lexus sedan under a canopy at night"><img src="photo2.jpg" alt="Lowered black Lexus sedan with bronze wheels"></div><small>Taj & Tia</small></section>
 </main>
 <img class="drive" alt=""><img class="drive" alt="">
-<button id="mute">Music off</button>
+<button id="mute">Sound off</button>
 <script>
 const $=s=>document.querySelector(s);
 const CAR=[['car0.webp',336,221],['car1.webp',420,195]];
@@ -45,21 +46,28 @@ s+=`<g class="p" style="--x:0px;--y:260px;--r:8deg;transition-delay:3.4s"><path 
 $('#bq').innerHTML=s;
 const cars=[...document.querySelectorAll('.drive')];
 cars.forEach((c,i)=>c.src=CAR[i][0]);
-let ac,out,on=true,step=0,next=0;
-const hz=n=>440*2**((n-69)/12);
-function tone(n,t,d,v,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=hz(n);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
-function rev(){if(!ac)return;const t=ac.currentTime,f=ac.createBiquadFilter(),g=ac.createGain(),d=ac.createWaveShaper(),lfo=ac.createOscillator(),depth=ac.createGain(),am=ac.createGain();
-d.curve=Float32Array.from({length:256},(_,i)=>Math.tanh((i/128-1)*4));f.type='lowpass';
-const path=(p,k)=>{p.setValueAtTime(45*k,t);p.exponentialRampToValueAtTime(150*k,t+.5);p.exponentialRampToValueAtTime(70*k,t+.85);p.exponentialRampToValueAtTime(210*k,t+1.6);p.exponentialRampToValueAtTime(40*k,t+2.6)};
-path(f.frequency,8);path(lfo.frequency,.5);depth.gain.value=.4;lfo.connect(depth).connect(am.gain);
-g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.1);g.gain.setValueAtTime(.3,t+1.7);g.gain.linearRampToValueAtTime(0,t+2.7);
-[.5,1,1.01].forEach(k=>{const o=ac.createOscillator();o.type='sawtooth';path(o.frequency,k);o.connect(d);o.start(t);o.stop(t+2.8)});
-d.connect(f).connect(am).connect(g).connect(out);lfo.start(t);lfo.stop(t+2.8)}
-function song(){try{ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);next=ac.currentTime+.1;
-const ch=[[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,53,59]];
-setInterval(()=>{while(next<ac.currentTime+.3){const c=ch[Math.floor(step/8)%4],k=step%8;if(!k){c.forEach(n=>tone(n,next,3,.05,'sine'));tone(c[0]-12,next,1.8,.12,'sine')}tone(c[[0,1,2,3,2,3,1,2][k]]+12,next,.8,.06,'triangle');next+=.38;step++}},90)}catch(e){}}
-$('#open').onclick=()=>{$('#gate').style.display='none';$('#main').style.display='block';$('#mute').style.display='block';song();rev();setTimeout(()=>$('#bq').classList.add('go'),80)};
-$('#mute').onclick=e=>{on=!on;if(out)out.gain.value=on?1:0;e.target.textContent=on?'Music off':'Music on'};
+const tune=$('#tune');
+let ac,out,on=true;
+function engine(){try{ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();
+const c=ac.createDynamicsCompressor();out.connect(c).connect(ac.destination)}catch(e){ac=null}}
+function rev(){if(!ac)return;
+const t=ac.currentTime,d=ac.createWaveShaper(),f=ac.createBiquadFilter(),am=ac.createGain(),g=ac.createGain(),lfo=ac.createOscillator(),depth=ac.createGain();
+d.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/256-1)*7));f.type='lowpass';f.Q.value=4;
+const path=(p,k)=>{p.setValueAtTime(38*k,t);[[190,.45],[80,.8],[230,1.35],[110,1.65],[280,2.5],[35,3.6]].forEach(([v,at])=>p.exponentialRampToValueAtTime(v*k,t+at))};
+const noise=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);noise.getChannelData(0).forEach((_,i,a)=>a[i]=Math.random()*2-1);
+[[.5,'sawtooth'],[1,'sawtooth'],[1.015,'sawtooth'],[2,'square']].forEach(([k,type])=>{const o=ac.createOscillator();o.type=type;path(o.frequency,k);o.connect(d);o.start(t);o.stop(t+3.7)});
+const n=ac.createBufferSource(),ng=ac.createGain();n.buffer=noise;ng.gain.value=.5;n.connect(ng).connect(d);n.start(t);n.stop(t+3.7);
+lfo.type='square';path(lfo.frequency,.5);depth.gain.value=.45;lfo.connect(depth).connect(am.gain);lfo.start(t);lfo.stop(t+3.7);
+path(f.frequency,11);
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.08);g.gain.setValueAtTime(.55,t+2.6);g.gain.linearRampToValueAtTime(0,t+3.6);
+d.connect(f).connect(am).connect(g).connect(out);
+[2.65,2.82,2.9,3.12,3.3].forEach(at=>{const b=ac.createBufferSource(),bg=ac.createGain();b.buffer=noise;bg.gain.setValueAtTime(.5,t+at);bg.gain.exponentialRampToValueAtTime(.001,t+at+.07);b.connect(bg).connect(out);b.start(t+at);b.stop(t+at+.08)})}
+$('#open').onclick=()=>{$('#gate').style.display='none';$('#main').style.display='block';$('#mute').style.display='block';
+engine();rev();
+tune.muted=true;tune.play().catch(()=>{});
+setTimeout(()=>{tune.currentTime=0;tune.muted=!on},3600);
+setTimeout(()=>$('#bq').classList.add('go'),80)};
+$('#mute').onclick=e=>{on=!on;if(out)out.gain.value=on?1:0;tune.muted=!on;e.target.textContent=on?'Sound off':'Sound on'};
 let run=false;
 $('#go').onclick=e=>{if(run){run=false;cars.forEach(c=>c.style.display='none');e.target.textContent='Take them for a drive';return}
 run=true;rev();e.target.textContent='Park the cars';cars.forEach(c=>c.style.display='block');const t0=performance.now();
